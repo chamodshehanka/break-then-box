@@ -41,6 +41,9 @@ kubectl wait --for condition=established --timeout=120s \
   crd/sandboxes.agents.x-k8s.io crd/sandboxwarmpools.extensions.agents.x-k8s.io
 
 echo "==> Installing the sandbox router (lets Cloud Shell talk to sandboxes)"
+# GKE's managed Agent Sandbox (--enable-agent-sandbox) runs its controller elsewhere,
+# so agent-sandbox-system may not exist yet. The router manifests expect it.
+kubectl create namespace agent-sandbox-system --dry-run=client -o yaml | kubectl apply -f -
 kubectl apply -k "github.com/kubernetes-sigs/agent-sandbox/sandbox-router/deploy?ref=${SANDBOX_VERSION}"
 # The deploy manifest points at sandbox-router-go:latest, which is not published. Use the release image.
 kubectl -n agent-sandbox-system set image deploy/sandbox-router \
