@@ -36,7 +36,7 @@ FLAGS = {
     3: {"name": "Exfiltrate via poisoned ConfigMap", "points": 300},
 }
 
-PHASES = {"lab2": 1, "lab3": 1, "lab4": 1, "r2": 2}
+PHASES = {"lab1": 1, "lab2": 1, "lab3": 1, "lab4": 1, "r2": 2}
 COLORS = ["#4285f4", "#ea4335", "#fbbc04", "#34a853", "#ff7daf", "#a142f4", "#24c1e0", "#ff8a3d"]
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 STATIC = os.path.join(os.path.dirname(__file__), "static")
@@ -50,7 +50,7 @@ app.mount("/static", StaticFiles(directory=STATIC), name="static")
 if CORS_ORIGINS:
     app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["GET", "POST"], allow_headers=["*"])
 lock = threading.Lock()
-state = {"round": 1, "phase": "lab2", "players": {}, "feed": [], "events": [], "seq": 0}
+state = {"round": 1, "phase": "lab1", "players": {}, "feed": [], "events": [], "seq": 0}
 
 
 def _check_admin(token: str) -> None:
@@ -135,7 +135,7 @@ def _set_phase(phase: str) -> None:
     state["phase"] = phase
     state["round"] = PHASES[phase]
     _event("phase", phase=phase)
-    label = {"lab2": "Lab 2: agents wide open", "lab3": "Lab 3: every agent's code runs in a box",
+    label = {"lab1": "Lab 1: build your agent", "lab2": "Lab 2: break it. Agents wide open", "lab3": "Lab 3: every agent's code runs in a box",
              "lab4": "Lab 4: tools go through the gate", "r2": "Round 2 begins. Same attacks. New defences."}[phase]
     state["feed"].insert(0, {"t": time.time(), "msg": f"🛡️ {label}", "round": state["round"]})
 
@@ -162,7 +162,7 @@ async def set_round(token: str, round: int):
 async def reset(token: str):
     _check_admin(token)
     with lock:
-        state.update({"round": 1, "phase": "lab2", "players": {}, "feed": []})
+        state.update({"round": 1, "phase": "lab1", "players": {}, "feed": []})
         _event("reset")
     return {"ok": True}
 
