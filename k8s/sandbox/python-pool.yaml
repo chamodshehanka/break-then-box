@@ -28,6 +28,14 @@ spec:
           periodSeconds: 1
         resources:
           requests: {cpu: 250m, memory: 512Mi, ephemeral-storage: 512Mi}
+        # Required by GKE's sandbox hardening policy, and good practice anyway:
+        # the code gets no Linux capabilities and can't gain more.
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+          seccompProfile:
+            type: RuntimeDefault
         # Note what is NOT here: no FLAG_1, no API keys, no gcloud credentials.
   # Layer 3: network. Only the sandbox router may call in. Only DNS may go out.
   # No internet, no Kubernetes API, no other pods.
