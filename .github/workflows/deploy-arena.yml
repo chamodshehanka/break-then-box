@@ -84,10 +84,11 @@ jobs:
           cp scoreboard/static/arena.html scoreboard/static/join.html _site/
           cp -r scoreboard/static/logos _site/static/
           cp scoreboard/static/favicon.svg scoreboard/static/favicon-32.png scoreboard/static/favicon-180.png _site/static/
+          cp scoreboard/static/arena-favicon.svg scoreboard/static/arena-favicon-32.png scoreboard/static/arena-favicon-180.png _site/static/
           cp scoreboard/static/favicon.ico _site/
           printf 'window.API_BASE="%s";\n' "$API_URL" > _site/config.js
           cat > _site/index.html <<'HTML'
-          <!DOCTYPE html><meta charset="utf-8"><title>DevFest Agent Arena</title><link rel="icon" href="static/favicon.svg" type="image/svg+xml">
+          <!DOCTYPE html><meta charset="utf-8"><title>DevFest Agent Arena</title><link rel="icon" href="static/arena-favicon.svg" type="image/svg+xml">
           <meta http-equiv="refresh" content="0; url=arena.html"><a href="arena.html">Open the arena</a>
           HTML
 
