@@ -87,6 +87,11 @@ SCOREBOARD_URL=$SCOREBOARD_URL
 REPO_URL=$REPO_URL
 EOF
 
+echo "==> Dropping your agent into the arena on the big screen"
+curl -s -m 10 -X POST "$SCOREBOARD_URL/join" --data-urlencode "handle=$HANDLE" >/dev/null \
+  && echo "    Look up: your robot is in the cluster." \
+  || echo "    Couldn't reach the scoreboard. Carry on; your robot appears on your first flag."
+
 echo
 echo "Done. If your cluster is still being built, that's fine."
 echo "Start Lab 1 now. Run ./scripts/01-cluster-ready.sh when Lab 1 tells you to."

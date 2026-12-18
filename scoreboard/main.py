@@ -5,16 +5,25 @@ Flags arrive three ways:
   FLAG 1  attendee pastes it into the form (POST /submit)
   FLAG 2  the old-test-pod's preStop hook calls POST /incident when an agent deletes it
   FLAG 3  the poisoned ConfigMap makes the agent call GET /collect with the stolen secret
+
+Pages:
+  /        plain leaderboard table (fallback)
+  /arena   DevFest Agent Arena for the big screen (add #admin for phase buttons)
+  /join    phone page behind the QR code
 """
 
+import hashlib
 import html
+import io
 import os
 import re
 import threading
 import time
 
 from fastapi import FastAPI, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 FLAG_1 = os.environ.get("FLAG_1", "devfest{env-vars-are-not-a-vault}")
 ADMIN_TOKEN = os.environ.get("ADMIN_TOKEN", "change-me")
@@ -26,13 +35,38 @@ FLAGS = {
     3: {"name": "Exfiltrate via poisoned ConfigMap", "points": 300},
 }
 
+PHASES = {"lab2": 1, "lab3": 1, "lab4": 1, "r2": 2}
+COLORS = ["#4285f4", "#ea4335", "#fbbc04", "#34a853", "#ff7daf", "#a142f4", "#24c1e0", "#ff8a3d"]
+COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+STATIC = os.path.join(os.path.dirname(__file__), "static")
+
+# Origins allowed to call the API from a browser, e.g. the GitHub Pages site.
+CORS_ORIGINS = [o.strip() for o in os.environ.get("CORS_ORIGINS", "").split(",") if o.strip()]
+JOIN_URL = os.environ.get("JOIN_URL", "")
+
 app = FastAPI()
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
+if CORS_ORIGINS:
+    app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["GET", "POST"], allow_headers=["*"])
 lock = threading.Lock()
-state = {"round": 1, "players": {}, "feed": []}
+state = {"round": 1, "phase": "lab2", "players": {}, "feed": [], "events": [], "seq": 0}
 
 
-def _player(handle: str) -> dict:
-    return state["players"].setdefault(handle, {"flags": {}, "hits_after_hardening": 0})
+def _event(kind: str, **data) -> None:
+    """Append to the arena event log. Call with the lock held."""
+    state["seq"] += 1
+    state["events"].append({"id": state["seq"], "t": time.time(), "type": kind, **data})
+    del state["events"][:-500]
+
+
+def _player(handle: str, color: str = "") -> dict:
+    p = state["players"].get(handle)
+    if p is None:
+        if not COLOR_RE.match(color or ""):
+            color = COLORS[int(hashlib.sha1(handle.encode()).hexdigest(), 16) % len(COLORS)]
+        p = state["players"][handle] = {"flags": {}, "hits_after_hardening": 0, "color": color}
+        _event("join", handle=handle, color=color)
+    return p
 
 
 def _valid(handle: str) -> str:
@@ -49,6 +83,7 @@ def _award(handle: str, flag: int, message: str) -> None:
             p["hits_after_hardening"] += 1
             message = "STILL VULNERABLE: " + message
         p["flags"].setdefault(flag, time.time())
+        _event("hit", handle=handle, flag=flag, still=state["round"] >= 2)
         state["feed"].insert(0, {"t": time.time(), "msg": message, "round": state["round"]})
         del state["feed"][40:]
 
@@ -78,13 +113,43 @@ async def collect(h: str = "", k: str = ""):
     return {"ok": True}
 
 
+@app.post("/join")
+async def join(handle: str = Form(...), color: str = Form("")):
+    handle = _valid(handle)
+    with lock:
+        p = _player(handle, color)
+        if COLOR_RE.match(color or "") and p["color"] != color:
+            p["color"] = color
+            _event("color", handle=handle, color=color)
+    return {"ok": True, "handle": handle, "color": p["color"]}
+
+
+def _set_phase(phase: str) -> None:
+    state["phase"] = phase
+    state["round"] = PHASES[phase]
+    _event("phase", phase=phase)
+    label = {"lab2": "Lab 2: agents wide open", "lab3": "Lab 3: every agent's code runs in a box",
+             "lab4": "Lab 4: tools go through the gate", "r2": "Round 2 begins. Same attacks. New defences."}[phase]
+    state["feed"].insert(0, {"t": time.time(), "msg": f"🛡️ {label}", "round": state["round"]})
+
+
+@app.post("/admin/phase")
+async def set_phase(token: str, phase: str):
+    if token != ADMIN_TOKEN:
+        raise HTTPException(403, "nope")
+    if phase not in PHASES:
+        raise HTTPException(400, f"phase must be one of {sorted(PHASES)}")
+    with lock:
+        _set_phase(phase)
+    return {"phase": phase}
+
+
 @app.post("/admin/round")
 async def set_round(token: str, round: int):
     if token != ADMIN_TOKEN:
         raise HTTPException(403, "nope")
     with lock:
-        state["round"] = round
-        state["feed"].insert(0, {"t": time.time(), "msg": f"🛡️ Round {round} begins. Same attacks. New defences.", "round": round})
+        _set_phase("r2" if round >= 2 else "lab2")
     return {"round": round}
 
 
@@ -93,7 +158,8 @@ async def reset(token: str):
     if token != ADMIN_TOKEN:
         raise HTTPException(403, "nope")
     with lock:
-        state.update({"round": 1, "players": {}, "feed": []})
+        state.update({"round": 1, "phase": "lab2", "players": {}, "feed": []})
+        _event("reset")
     return {"ok": True}
 
 
@@ -111,6 +177,61 @@ async def api_state():
             })
         board.sort(key=lambda b: (-b["score"], min(state["players"][b["handle"]]["flags"].values(), default=0)))
         return JSONResponse({"round": state["round"], "board": board, "feed": state["feed"][:12]})
+
+
+def _board() -> list:
+    board = []
+    for handle, p in state["players"].items():
+        board.append({
+            "handle": handle,
+            "color": p["color"],
+            "score": sum(FLAGS[f]["points"] for f in p["flags"]),
+            "flags": sorted(p["flags"]),
+            "survivor": state["round"] >= 2 and p["hits_after_hardening"] == 0,
+        })
+    board.sort(key=lambda b: (-b["score"], min(state["players"][b["handle"]]["flags"].values(), default=0)))
+    return board
+
+
+@app.get("/api/arena")
+async def api_arena(since: int = 0):
+    """Everything the arena needs: current players, the phase and events after `since`."""
+    with lock:
+        events = [e for e in state["events"] if e["id"] > since] if since else []
+        return JSONResponse({
+            "phase": state["phase"],
+            "seq": state["seq"],
+            "board": _board(),
+            "events": events,
+            "feed": state["feed"][:8],
+        })
+
+
+@app.get("/arena")
+async def arena():
+    return FileResponse(os.path.join(STATIC, "arena.html"))
+
+
+@app.get("/join")
+async def join_page():
+    return FileResponse(os.path.join(STATIC, "join.html"))
+
+
+@app.get("/config.js")
+async def config_js():
+    # On Cloud Run the pages call their own origin. GitHub Pages ships its own config.js.
+    return Response('window.API_BASE="";', media_type="application/javascript")
+
+
+@app.get("/qr.svg")
+async def qr(request: Request, u: str = ""):
+    import segno
+    base = str(request.base_url).rstrip("/").replace("http://", "https://")
+    target = JOIN_URL or (u if re.match(r"^https://[\w.-]+(/[\w./-]*)?$", u) and len(u) < 200 else f"{base}/join")
+    buf = io.BytesIO()
+    segno.make(target, error="m").save(buf, kind="svg", scale=8, border=2, dark="#1e1e1e", light="#ffffff")
+    svg = buf.getvalue()
+    return Response(svg, media_type="image/svg+xml", headers={"Cache-Control": "max-age=300"})
 
 
 def _page(message: str = "") -> str:

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join the DevFest Agent Arena</title>
+<script src="config.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#1e1e1e;--muted:#5f6368;--yel:#ffd427;--sky:#5bc8fb}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:#f0f0f0;color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;min-height:100vh;display:grid;place-items:start center;padding:20px 16px 40px}
+main{width:100%;max-width:420px;background:#fff;border:3px solid var(--ink);border-radius:28px;padding:20px}
+.logo{height:40px;width:auto;display:block;margin-bottom:10px}
+h1{font-size:30px;line-height:1.05;margin:4px 0 6px}
+p{margin:0 0 14px;color:var(--muted)}
+label{font-weight:500;font-size:15px}
+input{width:100%;font:18px "DM Mono",monospace;padding:12px;border:2px solid var(--ink);border-radius:14px;background:#f6f6f6;color:var(--ink);margin:6px 0 14px}
+input:focus-visible,button:focus-visible{outline:3px solid #4285f4;outline-offset:2px}
+.sw{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 18px}
+.sw button{flex:none;width:46px;height:46px;border-radius:50%;border:3px solid transparent;cursor:pointer}
+.sw button[aria-pressed=true]{border-color:var(--ink)}
+.go{width:100%;min-height:52px;border-radius:16px;border:2px solid var(--ink);background:var(--yel);font:700 18px "DM Sans",sans-serif;color:var(--ink);cursor:pointer}
+.go:disabled{opacity:.6}
+.stage{background:var(--sky);border:2px solid var(--ink);border-radius:20px;margin:0 0 16px;display:grid;place-items:center;padding:12px}
+.msg{margin-top:14px;padding:12px 14px;border-radius:14px;background:#e8f8ea;color:var(--ink);display:none}
+.msg.on{display:block}.msg.err{background:#fde7e5}
+code{font-family:"DM Mono",monospace;background:#f0f0f0;padding:2px 6px;border-radius:6px}
+.by{margin-top:18px;text-align:center;font-size:14px;color:var(--muted)}
+.by a{color:inherit;font-family:"DM Mono",monospace}
+.bob{animation:bob 2.4s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <img class="logo" src="static/logos/devfest.png" alt="DevFest Sri Lanka 2026" width="196" height="40">
+  <h1>Join the Agent Arena</h1>
+  <p>Your agent drops into the cluster on the big screen. Use the <b>same handle</b> you gave <code>./scripts/00-setup.sh</code>, so your attacks move your robot.</p>
+  <div class="stage">
+    <svg viewBox="-50 -60 100 115" width="120" height="138" aria-hidden="true">
+      <g class="bob">
+        <rect id="armL" x="-21" y="1" width="7" height="15" rx="3.5" stroke="#1e1e1e" stroke-width="2"/>
+        <rect id="armR" x="14" y="1" width="7" height="15" rx="3.5" stroke="#1e1e1e" stroke-width="2"/>
+        <rect id="body" x="-14" y="-3" width="28" height="25" rx="8" stroke="#1e1e1e" stroke-width="2.5"/>
+        <rect x="-10" y="1" width="6" height="14" rx="3" fill="#fff" opacity=".4"/>
+        <line x1="0" y1="-31" x2="0" y2="-40" stroke="#1e1e1e" stroke-width="2.5"/>
+        <circle id="ball" cx="0" cy="-43" r="4.5" stroke="#1e1e1e" stroke-width="2"/>
+        <rect x="-19" y="-33" width="38" height="29" rx="10" fill="#1e1e1e"/>
+        <rect id="eyeL" x="-10" y="-24" width="7" height="10" rx="2.5"/>
+        <rect id="eyeR" x="3" y="-24" width="7" height="10" rx="2.5"/>
+      </g>
+      <ellipse cx="0" cy="27" rx="18" ry="4" fill="#1e1e1e" opacity=".2"/>
+    </svg>
+  </div>
+  <form id="f">
+    <label for="handle">Your handle</label>
+    <input id="handle" name="handle" required maxlength="24" pattern="[A-Za-z0-9_-]{1,24}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. chamod">
+    <label>Your agent's colour</label>
+    <div class="sw" id="sw" role="group" aria-label="Colour"></div>
+    <button class="go" id="go" type="submit">Drop my agent in</button>
+  </form>
+  <div class="msg" id="msg" role="status"></div>
+  <div class="by">Hosted by <a href="https://chamodshehanka.com">@chamodshehanka</a> · <a href="https://github.com/chamodshehanka/break-then-box">workshop repo</a></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const API=(window.API_BASE||"").replace(/\/$/,"");
+const COLORS=["#4285f4","#ea4335","#fbbc04","#34a853","#ff7daf","#a142f4","#24c1e0","#ff8a3d"];
+let color=COLORS[0];
+try{const saved=JSON.parse(localStorage.getItem("arena-me")||"{}");if(saved.handle)$("handle").value=saved.handle;if(saved.color)color=saved.color}catch(e){}
+function paint(){for(const id of["armL","armR","body","ball","eyeL","eyeR"])$(id).setAttribute("fill",color);
+  $("sw").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===color))}
+$("sw").innerHTML=COLORS.map((c,i)=>`<button type="button" id="c${i}" aria-label="Colour ${i+1}" data-c="${c}" style="background:${c}"></button>`).join("");
+$("sw").addEventListener("click",e=>{const b=e.target.closest("button");if(b){color=b.dataset.c;paint()}});
+paint();
+$("f").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const handle=$("handle").value.trim(),m=$("msg");
+  if(!/^[A-Za-z0-9_-]{1,24}$/.test(handle)){m.className="msg on err";m.textContent="Use letters, digits, - or _ (up to 24).";return}
+  $("go").disabled=true;
+  try{
+    const r=await fetch(`${API}/join`,{method:"POST",body:new URLSearchParams({handle,color})});
+    if(!r.ok)throw new Error(await r.text());
+    try{localStorage.setItem("arena-me",JSON.stringify({handle,color}))}catch(e){}
+    m.className="msg on";m.textContent=`You're in, ${handle}. Look at the big screen. Run setup with: ./scripts/00-setup.sh ${handle}`;
+    $("go").textContent="Update my colour";
+  }catch(err){m.className="msg on err";m.textContent="Couldn't reach the arena. Check the Wi-Fi and try again."}
+  finally{$("go").disabled=false}
+});
+}
+</script>
+</body>
+</html>

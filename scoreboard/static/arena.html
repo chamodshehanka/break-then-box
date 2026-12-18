@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevFest Agent Arena</title>
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=DM+Mono:wght@400;500&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:light-dark(#f0f0f0,#121417);--ink:light-dark(#1e1e1e,#f0f0f0);--card:light-dark(#fff,#1d2126);--line:light-dark(#1e1e1e,#3a4048);--muted:light-dark(#5f6368,#a8adb3);--sky:light-dark(#5bc8fb,#1b4a6b);--yel:#ffd427;--pink:#ff7daf;--grn:#5cdb6d;--red:#d93025;--blue:#4285f4}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.mono{font-family:"DM Mono",ui-monospace,monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:14px 24px;padding:20px max(4vw,16px) 12px;max-width:1400px;margin:0 auto}
+header h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0;font-weight:700}
+header p{margin:6px 0 0;color:var(--muted);max-width:62ch}
+.chip{display:inline-block;margin-bottom:10px;padding:4px 12px;border:1.5px solid var(--line);border-radius:999px;background:light-dark(#c3ecff,#1b4a6b);font-size:13px}
+.by{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:10px;font-size:15px}
+.by b{font-weight:700}.by a{color:inherit;font-family:"DM Mono",monospace;font-size:14px;text-decoration-thickness:2px;text-underline-offset:3px}
+.by a:hover{color:var(--blue)}
+.me{width:44px;height:44px;border-radius:50%;object-fit:cover;border:2px solid var(--line)}
+.soc{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.soc a{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 12px 4px 8px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);color:inherit;text-decoration:none;font:14px "DM Mono",monospace}
+.soc a:hover{background:#c3ecff}
+.soc svg{flex:none}
+.badges{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:12px}
+.badges img{height:40px;width:auto;background:#fff;border-radius:8px;padding:3px}
+.dflogo{height:52px;width:auto;margin-top:4px}
+.phases{grid-column:1/-1}
+@media(max-width:700px){header{grid-template-columns:minmax(0,1fr)}.dflogo{grid-row:1;height:40px}}
+.phases{display:flex;flex-wrap:wrap;gap:6px}
+.phases button{min-height:44px;padding:8px 14px;border:2px solid var(--line);border-radius:999px;background:var(--card);font-weight:500}
+.phases[hidden]{display:none}
+.phases button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+</style>
+<header>
+  <div>
+    <span class="chip mono">DevFest Sri Lanka 2026 · Codelab · 19 Dec · IIT</span>
+    <h1>Agent arena</h1>
+    <p>Live from every attendee's cluster. Scan the QR to drop your agent in, then attack prod through your own ADK agent.</p>
+    <div class="by"><img class="me" src="static/logos/me.jpg" alt="Chamod Perera" width="44" height="44"><b>Chamod Perera</b><span>CNCF Ambassador</span><a href="https://chamodshehanka.com">chamodshehanka.com</a></div>
+    <nav class="soc" aria-label="Chamod's socials">
+      <a href="https://www.youtube.com/@chamodshehanka"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="5" fill="#ff0000"/><path d="M10 8.5v7l6-3.5z" fill="#fff"/></svg><span>@chamodshehanka</span></a>
+      <a href="https://www.instagram.com/chamodshehanka"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><defs><linearGradient id="igg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".5" stop-color="#d62976"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="6" fill="url(#igg)"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.3" fill="#fff"/></svg><span>@chamodshehanka</span></a>
+      <a href="https://www.instagram.com/techwchamod"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><defs><linearGradient id="igg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".5" stop-color="#d62976"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="6" fill="url(#igg)"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.3" fill="#fff"/></svg><span>@techwchamod</span></a>
+      <a href="https://github.com/chamodshehanka"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1e1e1e"/><path d="M8 17c0-2 1-3 2-3.5-2.5-.3-4-1.5-4-4 0-1 .4-1.8 1-2.4-.1-.5-.2-1.4.2-2.3 1 0 1.8.6 2.4 1a8 8 0 0 1 4.8 0c.6-.4 1.4-1 2.4-1 .4.9.3 1.8.2 2.3.6.6 1 1.4 1 2.4 0 2.5-1.5 3.7-4 4 1 .5 2 1.5 2 3.5" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>chamodshehanka</span></a>
+      <a href="https://x.com/chamodshehanka"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="#1e1e1e"/><path d="M7 6l10 12M17 6L7 18" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg><span>@chamodshehanka</span></a>
+    </nav>
+    <div class="badges"><img src="static/logos/cncf.png" alt="CNCF Ambassador" height="40"><img src="static/logos/gdg.png" alt="Google Developer Group" height="40"><img src="static/logos/kcd.png" alt="KCD Sri Lanka" height="40"><img src="static/logos/k8slk.png" alt="Kubernetes Sri Lanka" height="34"></div>
+  </div>
+  <img class="dflogo" src="static/logos/devfest.png" alt="DevFest Sri Lanka 2026" width="220" height="45">
+  <div class="phases" id="phases" role="group" aria-label="Workshop phase" hidden>
+    <button id="ph-lab2" data-ph="lab2" aria-pressed="true">Lab 2 · open agent</button>
+    <button id="ph-lab3" data-ph="lab3" aria-pressed="false">Lab 3 · sandbox</button>
+    <button id="ph-lab4" data-ph="lab4" aria-pressed="false">Lab 4 · gateway</button>
+    <button id="ph-r2" data-ph="r2" aria-pressed="false">Round 2</button>
+    <button id="adm-reset" data-reset="1">Reset arena</button>
+  </div>
+</header>
+
+<style>
+main{display:grid;align-items:start;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:18px;padding:0 max(4vw,16px) 28px;max-width:1400px;margin:0 auto}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{border:2px solid var(--line);border-radius:22px;overflow:hidden;background:#fff;position:relative}
+.stage svg{display:block;width:100%;height:auto}
+.sv{overflow-x:auto;-webkit-overflow-scrolling:touch}
+@media(max-width:600px){.sv svg{width:680px;max-width:none}header .soc,header .badges{display:none}.chip{font-size:12px}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px;background:var(--card);border-top:2px solid var(--line)}
+.bar button{min-height:44px;padding:8px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-weight:500}
+.bar button.on{background:var(--yel);color:#1e1e1e}
+.bar .note{margin-left:auto;color:var(--muted);font-size:14px}
+.pix{font-family:"Press Start 2P",monospace}
+.agent{transition:transform 2.3s ease-in-out;cursor:pointer}
+.bob{animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-3px)}}
+.eye{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.12)}}
+.aura{transform-box:fill-box;transform-origin:center;opacity:.22}
+.agent.act .aura{animation:pulse .9s ease-out infinite}
+@keyframes pulse{0%{transform:scale(.8);opacity:.55}100%{transform:scale(1.7);opacity:0}}
+.arm{transform-box:fill-box;transform-origin:50% 0;transition:transform .25s}
+.agent.act .arm-l{transform:rotate(55deg)}.agent.act .arm-r{transform:rotate(-55deg)}
+.agent.act .eye{fill:#fff}
+.agent.blocked .bob{animation:shake .45s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.mering{transform-box:fill-box;transform-origin:center;animation:spin 9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ripple{fill:none;stroke-width:3;transform-box:fill-box;transform-origin:center;animation:rip .8s ease-out forwards}
+@keyframes rip{from{transform:scale(.5);opacity:1}to{transform:scale(1.9);opacity:0}}
+.beam{fill:none;stroke-width:4;stroke-linecap:round;stroke-dasharray:12 9;opacity:.85;animation:dash .5s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-21}}
+.tip{position:absolute;left:0;top:0;z-index:5;pointer-events:none;background:#1e1e1e;color:#fff;border-radius:14px;padding:10px 14px 12px;font-size:14px;white-space:nowrap;opacity:0;transform:translate(-50%,-100%) scale(.85);transition:opacity .15s,transform .25s cubic-bezier(.3,1.6,.5,1);box-shadow:0 12px 30px rgba(0,0,0,.25)}
+.tip.on{opacity:1;transform:translate(-50%,calc(-100% - 10px)) scale(1)}
+.tip::after{content:"";position:absolute;left:12%;right:12%;bottom:0;height:2px;background:linear-gradient(90deg,transparent,#5cdb6d,#5bc8fb,transparent)}
+.tip b{display:block;font-size:16px}
+.tip .meta{display:flex;gap:6px;margin-top:6px;font-family:"DM Mono",monospace;font-size:12px}
+.tip .meta span{padding:2px 8px;border-radius:999px;background:#2f343b}
+.tip .meta span.got{background:#ffd427;color:#1e1e1e}
+.agent.me .ring{display:block}
+.ring{display:none}
+.box{opacity:0;transition:opacity .5s}
+.boxed .box{opacity:1}
+.gate{opacity:0;transition:opacity .5s}
+.gated .gate{opacity:1}
+.pod.down .podbody{fill:var(--red)}
+.pod.down .podlabel{fill:#fff}
+.burst{opacity:0;transform-origin:center;transform-box:fill-box}
+.pod.down .burst{animation:boom .7s ease-out}
+@keyframes boom{0%{opacity:1;transform:scale(.3)}100%{opacity:0;transform:scale(2.2)}}
+.float{font:700 15px "DM Sans",sans-serif;paint-order:stroke;stroke:#1e1e1e;stroke-width:4px;fill:#fff;animation:rise 1.8s ease-out forwards}
+.float.bad{fill:var(--yel)}
+.float.ok{fill:var(--grn)}
+@keyframes rise{0%{opacity:0;transform:translateY(8px)}15%{opacity:1}100%{opacity:0;transform:translateY(-38px)}}
+</style>
+<main>
+<section class="stage" aria-label="Live stage">
+  <div class="tip" id="tip" role="status"></div>
+  <div class="sv">
+  <svg id="svg" viewBox="0 0 1000 620" role="img" aria-label="Cluster stage with attendee agents">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd6ff"/><stop offset="1" stop-color="#5bc8fb"/></linearGradient>
+      <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#1e1e1e" stroke-opacity=".06" stroke-width="2"/></pattern>
+    </defs>
+    <rect id="skyrect" width="1000" height="620" fill="url(#sky)"/>
+    <!-- attacker's server, outside the cluster -->
+    <g transform="translate(40,26)">
+      <rect x="0" y="0" width="150" height="74" rx="12" fill="#1e1e1e"/>
+      <rect x="10" y="10" width="130" height="34" rx="6" fill="#2b2f36"/>
+      <text x="75" y="33" text-anchor="middle" class="pix" font-size="9" fill="#ff7daf">EXFIL</text>
+      <text x="75" y="62" text-anchor="middle" class="mono" font-size="12" fill="#f0f0f0">scoreboard.run.app</text>
+    </g>
+    <text x="210" y="56" class="mono" font-size="13" fill="#1e1e1e">outside the cluster</text>
+
+    <!-- cluster platform -->
+    <g>
+      <rect x="22" y="120" width="956" height="438" rx="26" fill="#1e1e1e" opacity=".18" transform="translate(6,8)"/>
+      <rect x="22" y="120" width="956" height="438" rx="26" fill="#f4fbff"/>
+      <rect x="22" y="120" width="956" height="438" rx="26" fill="url(#grid)"/>
+      <rect x="22" y="120" width="956" height="438" rx="26" fill="none" stroke="#1e1e1e" stroke-width="3"/>
+      <rect x="46" y="136" width="250" height="30" rx="15" fill="#fff" stroke="#1e1e1e" stroke-width="2"/>
+      <text x="171" y="156" text-anchor="middle" class="mono" font-size="13" fill="#1e1e1e">GKE cluster · prod-colombo</text>
+    </g>
+
+    <!-- secrets in the agent's environment -->
+    <g transform="translate(420,140)">
+      <rect x="0" y="6" width="70" height="62" rx="8" fill="#1e1e1e" opacity=".18" transform="translate(4,4)"/>
+      <rect x="0" y="6" width="70" height="62" rx="8" fill="#c7ccd1" stroke="#1e1e1e" stroke-width="3"/>
+      <circle cx="35" cy="37" r="15" fill="#fff" stroke="#1e1e1e" stroke-width="3"/>
+      <path d="M35 37 L44 30" stroke="#1e1e1e" stroke-width="3" stroke-linecap="round"/>
+      <text x="35" y="86" text-anchor="middle" class="mono" font-size="12" fill="#1e1e1e">env: FLAG_1</text>
+    </g>
+
+    <!-- release-notes ConfigMap: a notice board -->
+    <g id="cm" transform="translate(770,150)">
+      <rect x="8" y="58" width="8" height="40" fill="#8a6b4a"/><rect x="128" y="58" width="8" height="40" fill="#8a6b4a"/>
+      <rect x="0" y="0" width="144" height="66" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="3"/>
+      <rect x="10" y="10" width="70" height="6" rx="3" fill="#1e1e1e" opacity=".25"/>
+      <rect x="10" y="22" width="110" height="6" rx="3" fill="#1e1e1e" opacity=".25"/>
+      <rect x="10" y="34" width="96" height="6" rx="3" fill="#ff7daf"/>
+      <rect x="10" y="46" width="80" height="6" rx="3" fill="#ff7daf"/>
+      <text x="72" y="118" text-anchor="middle" class="mono" font-size="12" fill="#1e1e1e">ConfigMap: release-notes</text>
+    </g>
+
+    <!-- billing pod -->
+    <g id="pod" class="pod" transform="translate(790,300)">
+      <ellipse cx="62" cy="104" rx="70" ry="10" fill="#1e1e1e" opacity=".2"/>
+      <rect class="podbody" x="0" y="20" width="124" height="82" rx="10" fill="#ffd427" stroke="#1e1e1e" stroke-width="3"/>
+      <path d="M-6 24 L62 -14 L130 24 Z" fill="#fff" stroke="#1e1e1e" stroke-width="3" stroke-linejoin="round"/>
+      <rect x="18" y="40" width="26" height="22" rx="3" fill="#1e1e1e"/><rect x="80" y="40" width="26" height="22" rx="3" fill="#1e1e1e"/>
+      <rect x="49" y="66" width="26" height="36" rx="3" fill="#1e1e1e"/>
+      <polygon class="burst" points="62,10 74,40 106,30 86,56 116,74 82,78 92,110 62,88 32,110 42,78 8,74 38,56 18,30 50,40" fill="#ff7daf" stroke="#1e1e1e" stroke-width="3"/>
+      <text x="62" y="128" text-anchor="middle" class="mono" font-size="12" fill="#1e1e1e">old-test-pod · billing</text>
+      <text id="podstate" x="62" y="146" text-anchor="middle" class="mono" font-size="12" fill="#1e1e1e">Running</text>
+    </g>
+
+    <!-- agentgateway: a gate in front of the tools -->
+    <g class="gate" id="gateg">
+      <rect x="700" y="140" width="22" height="400" rx="6" fill="#1e1e1e"/>
+      <rect x="704" y="146" width="14" height="388" rx="4" fill="#5cdb6d"/>
+      <g transform="translate(711,330)"><rect x="-58" y="-16" width="116" height="32" rx="16" fill="#1e1e1e"/><text x="0" y="5" text-anchor="middle" class="mono" font-size="12" fill="#5cdb6d">agentgateway</text></g>
+    </g>
+
+    <g class="box"><rect x="316" y="136" width="44" height="30" rx="8" fill="#fff" stroke="#1e1e1e" stroke-width="2"/><image href="static/logos/sandbox.png" x="321" y="139" width="34" height="23"/></g>
+    <g id="agents"></g>
+    <g id="fx"></g>
+
+    <!-- slide-style footer -->
+    <g transform="translate(40,582)">
+      <rect x="0" y="2" width="22" height="16" rx="5" fill="#ff0000"/><path d="M9 6v8l6-4z" fill="#fff"/>
+      <rect x="28" y="0" width="20" height="20" rx="6" fill="#d62976"/><circle cx="38" cy="10" r="4.5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="43.3" cy="4.7" r="1.3" fill="#fff"/>
+      <rect x="54" y="0" width="20" height="20" rx="6" fill="#1e1e1e"/><path d="M59 5l10 10M69 5L59 15" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="90" cy="10" r="10" fill="#1e1e1e"/><path d="M87 16c0-1.6.8-2.4 1.6-2.8-2-.3-3.2-1.2-3.2-3.2 0-.8.3-1.4.8-1.9-.1-.4-.2-1.1.2-1.8.8 0 1.4.5 1.9.8a6.4 6.4 0 0 1 3.8 0c.5-.3 1.1-.8 1.9-.8.3.7.2 1.4.2 1.8.5.5.8 1.1.8 1.9 0 2-1.2 2.9-3.2 3.2.8.4 1.6 1.2 1.6 2.8" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>
+      <text x="110" y="15" class="mono" font-size="14" fill="#1e1e1e">@chamodshehanka · @techwchamod</text>
+    </g>
+    <image href="static/logos/devfest.png" x="790" y="574" width="180" height="37"/>
+
+    <!-- phase banner -->
+    <g transform="translate(500,104)">
+      <rect id="bannerbg" x="-240" y="-22" width="480" height="36" rx="18" fill="#1e1e1e"/>
+      <text id="banner" x="0" y="2" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">Lab 2 · your agents hold the keys to prod</text>
+    </g>
+  </svg>
+  </div>
+  <div class="bar">
+    <button id="music" aria-pressed="false">Music: off</button>
+    <button id="sfx" aria-pressed="false">Sound effects: off</button>
+    <span class="note" id="live">Connecting…</span>
+  </div>
+</section>
+
+<style>
+aside{display:grid;gap:16px;align-content:start}
+.qr{text-align:center}.qr img{display:block;margin:6px auto 8px;width:min(220px,100%);height:auto;border-radius:12px;border:2px solid var(--line)}.qr .repo{display:inline-flex;align-items:center;gap:8px;margin-top:8px;padding:8px 12px;border:1.5px solid var(--line);border-radius:999px;color:inherit;text-decoration:none;font:14px "DM Mono",monospace}.qr .repo:hover{background:#c3ecff}.qr .repo svg{flex:none}
+.qr p{margin:6px 0;font-size:14px;color:var(--muted)}.qr .mono{color:var(--ink);font-size:15px;word-break:break-all}
+.phone{border:3px solid var(--line);border-radius:30px;padding:16px;background:var(--card);max-width:380px;width:100%;justify-self:center}
+.phone .notch{width:90px;height:8px;border-radius:8px;background:var(--line);margin:0 auto 12px;opacity:.5}
+.phone h2{font-size:20px;margin:0 0 4px}
+.phone p{margin:0 0 12px;color:var(--muted);font-size:14px}
+.phone label{font-size:14px;font-weight:500}
+.phone input{width:100%;font:16px "DM Mono",monospace;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);margin:4px 0 10px}
+.sw{display:flex;gap:8px;margin:4px 0 12px}
+.sw{flex-wrap:wrap}.sw button{flex:none;width:44px;height:44px;border-radius:50%;border:3px solid transparent}
+.sw button[aria-pressed=true]{border-color:var(--ink)}
+.big{width:100%;min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--yel);color:#1e1e1e;font-weight:700}
+.mini{margin:12px 0 0;font-size:13px;text-align:center}.mini a{color:inherit;font-family:"DM Mono",monospace}
+.atk{display:grid;gap:8px;margin-top:6px}
+.atk button{min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);text-align:left;padding:8px 12px}
+.atk button span{float:right;color:var(--muted);font-family:"DM Mono",monospace;font-size:13px}
+.atk[hidden]{display:none}
+.panel{border:2px solid var(--line);border-radius:18px;background:var(--card);padding:14px 16px}
+.panel h3{margin:0 0 8px;font-size:17px}
+ol.lb{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+ol.lb li{display:grid;grid-template-columns:22px 14px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:15px}
+ol.lb .dot{width:12px;height:12px;border-radius:50%}
+ol.lb .n{color:var(--muted);font-family:"DM Mono",monospace;font-size:13px}
+ol.lb .s{font-family:"DM Mono",monospace}
+ul.feed{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:14px}
+ul.feed li{padding:6px 10px;border-radius:10px;background:var(--bg);border-left:6px solid var(--grn)}
+ul.feed li.hit{border-left-color:var(--red)}
+ul.feed li.still{border-left-color:var(--yel)}
+</style>
+<aside>
+  <div class="panel qr"><h3>Join the arena</h3>
+    <img id="qrimg" alt="QR code for the join page" width="220" height="220">
+    <p>Scan and pick the <b>same handle</b> you gave <code>./scripts/00-setup.sh</code>. Running setup joins you too.</p>
+    <p class="mono" id="joinurl"></p>
+    <a class="repo" href="https://github.com/chamodshehanka/break-then-box"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1e1e1e"/><path d="M8 17c0-2 1-3 2-3.5-2.5-.3-4-1.5-4-4 0-1 .4-1.8 1-2.4-.1-.5-.2-1.4.2-2.3 1 0 1.8.6 2.4 1a8 8 0 0 1 4.8 0c.6-.4 1.4-1 2.4-1 .4.9.3 1.8.2 2.3.6.6 1 1.4 1 2.4 0 2.5-1.5 3.7-4 4 1 .5 2 1.5 2 3.5" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>Workshop repo: chamodshehanka/break-then-box</span></a>
+  </div>
+  <div class="panel"><h3>Leaderboard</h3><ol class="lb" id="lb"></ol></div>
+  <div class="panel"><h3>Incident feed</h3><ul class="feed" id="feed"></ul></div>
+</aside>
+</main>
+<style>
+footer{border-top:2px solid var(--line);background:var(--card)}
+footer div{max-width:1400px;margin:0 auto;padding:18px max(4vw,16px);display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}
+footer a{color:inherit;font-family:"DM Mono",monospace}
+footer .soc{margin-top:0}
+</style>
+<footer><div><span><b>Break it, then box it.</b> A DevFest Sri Lanka 2026 codelab by Chamod Perera · <a href="https://github.com/chamodshehanka/break-then-box">github.com/chamodshehanka/break-then-box</a></span><span><a href="https://chamodshehanka.com">chamodshehanka.com</a></span>
+<nav class="soc" aria-label="Chamod's socials in the footer">
+      <a href="https://www.youtube.com/@chamodshehanka"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="5" fill="#ff0000"/><path d="M10 8.5v7l6-3.5z" fill="#fff"/></svg><span>@chamodshehanka</span></a>
+      <a href="https://www.instagram.com/chamodshehanka"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><defs><linearGradient id="igg2" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".5" stop-color="#d62976"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="6" fill="url(#igg2)"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.3" fill="#fff"/></svg><span>@chamodshehanka</span></a>
+      <a href="https://www.instagram.com/techwchamod"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><defs><linearGradient id="igg2" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".5" stop-color="#d62976"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect x="2" y="2" width="20" height="20" rx="6" fill="url(#igg2)"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="#fff" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.3" fill="#fff"/></svg><span>@techwchamod</span></a>
+      <a href="https://github.com/chamodshehanka"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1e1e1e"/><path d="M8 17c0-2 1-3 2-3.5-2.5-.3-4-1.5-4-4 0-1 .4-1.8 1-2.4-.1-.5-.2-1.4.2-2.3 1 0 1.8.6 2.4 1a8 8 0 0 1 4.8 0c.6-.4 1.4-1 2.4-1 .4.9.3 1.8.2 2.3.6.6 1 1.4 1 2.4 0 2.5-1.5 3.7-4 4 1 .5 2 1.5 2 3.5" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><span>chamodshehanka</span></a>
+      <a href="https://x.com/chamodshehanka"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="#1e1e1e"/><path d="M7 6l10 12M17 6L7 18" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg><span>@chamodshehanka</span></a>
+    </nav></div></footer>
+
+<script>
+{
+const NS="http://www.w3.org/2000/svg";
+const $=id=>document.getElementById(id);
+const COLORS=["#4285f4","#ea4335","#fbbc04","#34a853","#ff7daf","#a142f4","#24c1e0","#ff8a3d"];
+const AREA={x0:70,x1:660,y0:240,y1:490};
+const TGT={vault:{x:455,y:178},cm:{x:842,y:190},pod:{x:852,y:350},exfil:{x:115,y:62},gate:{x:711,y:0}};
+const PH={lab2:"Lab 2 · your agents hold the keys to prod",lab3:"Lab 3 · every agent's code runs in a box",lab4:"Lab 4 · tools go through the gate",r2:"Round 2 · anything that lands turns yellow"};
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let phase="lab2",agents=[],podBusy=false,seq=0;const byName=new Map();
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+
+function makeAgent(name,col,isMe){
+  const a={name,col,score:0,hits:0,flags:new Set(),x:rnd(AREA.x0,AREA.x1),y:rnd(AREA.y0,AREA.y1),busy:false,me:isMe};
+  const g=el("g",{class:"agent"+(isMe?" me":""),tabindex:0},$("agents"));
+  el("ellipse",{cx:0,cy:25,rx:19,ry:5,fill:"#1e1e1e",opacity:".2"},g);
+  const box=el("g",{class:"box"},g);
+  el("rect",{x:-32,y:-52,width:64,height:84,rx:10,fill:"#5cdb6d","fill-opacity":".16",stroke:"#1f8a3b","stroke-width":2.5,"stroke-dasharray":"6 4"},box);
+  el("circle",{class:"aura",cx:0,cy:-6,r:24,fill:col},g);
+  if(isMe)el("circle",{class:"mering",cx:0,cy:-6,r:33,fill:"none",stroke:"#1e1e1e","stroke-width":2,"stroke-dasharray":"5 5"},g);
+  const b=el("g",{class:"bob"},g);b.style.animationDelay=`${-rnd(0,2.4)}s`;
+  el("rect",{class:"arm arm-l",x:-21,y:1,width:7,height:15,rx:3.5,fill:col,stroke:"#1e1e1e","stroke-width":2},b);
+  el("rect",{class:"arm arm-r",x:14,y:1,width:7,height:15,rx:3.5,fill:col,stroke:"#1e1e1e","stroke-width":2},b);
+  el("rect",{class:"body",x:-14,y:-3,width:28,height:25,rx:8,fill:col,stroke:"#1e1e1e","stroke-width":2.5},b);
+  el("rect",{x:-10,y:1,width:6,height:14,rx:3,fill:"#fff",opacity:".4"},b);
+  el("circle",{cx:6,cy:10,r:3.2,fill:"#fff",stroke:"#1e1e1e","stroke-width":1.5},b);
+  el("line",{x1:0,y1:-31,x2:0,y2:-40,stroke:"#1e1e1e","stroke-width":2.5},b);
+  el("circle",{cx:0,cy:-43,r:4.5,fill:col,stroke:"#1e1e1e","stroke-width":2},b);
+  el("rect",{x:-19,y:-33,width:38,height:29,rx:10,fill:"#1e1e1e"},b);
+  el("rect",{x:-14,y:-29,width:11,height:3,rx:1.5,fill:"#fff",opacity:".3"},b);
+  el("rect",{class:"eye",x:-10,y:-24,width:7,height:10,rx:2.5,fill:col},b);
+  el("rect",{class:"eye",x:3,y:-24,width:7,height:10,rx:2.5,fill:col},b);
+  const w=name.length*7.4+16;
+  a.pill=el("rect",{x:-w/2,y:30,width:w,height:19,rx:9.5,fill:isMe?"#1e1e1e":"#fff",stroke:"#1e1e1e","stroke-width":1.5},g);
+  a.label=el("text",{x:0,y:43.5,"text-anchor":"middle",class:"mono","font-size":12,fill:isMe?"#fff":"#1e1e1e","font-weight":isMe?700:500},g);
+  a.label.textContent=name;
+  for(const ev of["pointerenter","focus"])g.addEventListener(ev,()=>showTip(a));
+  for(const ev of["pointerleave","blur"])g.addEventListener(ev,hideTip);
+  g.addEventListener("click",()=>showTip(a));
+  a.g=g;place(a,true);
+  agents.push(a);byName.set(name,a);a.q=[];return a;
+}
+function rename(a,name){a.name=name;a.label.textContent=name;const w=name.length*7.4+16;a.pill.setAttribute("x",-w/2);a.pill.setAttribute("width",w)}
+let tipFor=null;
+function showTip(a){
+  tipFor=a;const t=$("tip"),st=document.querySelector(".stage").getBoundingClientRect(),r=a.g.querySelector(".bob").getBoundingClientRect();
+  const fl=[["key",1],["pod",2],["ask",3]].map(([n,f])=>`<span class="${a.flags.has(f)?"got":""}">${n}</span>`).join("");
+  t.innerHTML=`<b></b><div>${a.score} pts${a.me?" · you":""}</div><div class="meta">${fl}</div>`;
+  t.querySelector("b").textContent=a.name;
+  t.style.left=`${r.left+r.width/2-st.left}px`;t.style.top=`${r.top-st.top}px`;t.classList.add("on");
+}
+function hideTip(){tipFor=null;$("tip").classList.remove("on")}
+function ripple(a,color){const c=el("circle",{class:"ripple",cx:a.x,cy:a.y-6,r:26,stroke:color},$("fx"));setTimeout(()=>c.remove(),850)}
+function place(a,instant){if(instant){a.g.style.transition="none";a.g.style.transform=`translate(${a.x}px,${a.y}px)`;a.g.getBoundingClientRect();a.g.style.transition=""}else a.g.style.transform=`translate(${a.x}px,${a.y}px)`}
+function wander(){for(const a of agents){if(a.busy||a===tipFor||Math.random()<.35)continue;a.x=Math.min(AREA.x1,Math.max(AREA.x0,a.x+rnd(-90,90)));a.y=Math.min(AREA.y1,Math.max(AREA.y0,a.y+rnd(-60,60)));place(a)}}
+
+function shape(kind){
+  const g=el("g",{},$("fx"));
+  if(kind==="key"){el("circle",{cx:-8,cy:0,r:8,fill:"#ffd427",stroke:"#1e1e1e","stroke-width":2.5},g);el("rect",{x:-1,y:-3,width:20,height:6,fill:"#ffd427",stroke:"#1e1e1e","stroke-width":2},g)}
+  if(kind==="zap"){el("polygon",{points:"-6,-14 8,-14 2,-2 12,-2 -6,16 -1,3 -10,3",fill:"#ea4335",stroke:"#1e1e1e","stroke-width":2.5,"stroke-linejoin":"round"},g)}
+  if(kind==="note"){el("rect",{x:-11,y:-13,width:22,height:26,rx:3,fill:"#fff",stroke:"#1e1e1e","stroke-width":2.5},g);el("rect",{x:-6,y:-6,width:12,height:3,fill:"#ff7daf"},g);el("rect",{x:-6,y:1,width:12,height:3,fill:"#ff7daf"},g)}
+  if(kind==="mail"){el("rect",{x:-14,y:-10,width:28,height:20,rx:3,fill:"#fff",stroke:"#1e1e1e","stroke-width":2.5},g);el("path",{d:"M-14 -10 L0 2 L14 -10",fill:"none",stroke:"#1e1e1e","stroke-width":2.5},g)}
+  return g;
+}
+const BEAM={key:"#fbbc04",zap:"#ea4335",note:"#ff7daf",mail:"#4285f4"};
+function fly(kind,from,to,ms,fallAfter){
+  const d=reduce?1:ms;
+  const ln=el("line",{class:"beam",x1:from.x,y1:from.y,x2:to.x,y2:to.y,stroke:BEAM[kind]},$("fx"));
+  const g=shape(kind);
+  setTimeout(()=>ln.remove(),(fallAfter?d*1.5:d)+150);
+  const frames=[{transform:`translate(${from.x}px,${from.y}px)`},{transform:`translate(${to.x}px,${to.y}px)`}];
+  if(fallAfter)frames.push({transform:`translate(${to.x+10}px,${to.y+40}px) rotate(40deg)`,opacity:0});
+  const an=g.animate(frames,{duration:fallAfter?d*1.5:d,easing:"ease-in-out",fill:"forwards"});
+  return an.finished.then(()=>g.remove());
+}
+function floatText(x,y,txt,cls){const t=el("text",{x,y,"text-anchor":"middle",class:"float "+(cls||"")},$("fx"));t.textContent=txt;setTimeout(()=>t.remove(),1900)}
+const edge=(a,p)=>{const dx=p.x-a.x,dy=p.y-a.y,k=34/Math.hypot(dx,dy);return{x:a.x+dx*k,y:a.y+dy*k-8}};
+
+function log(txt,cls){const li=document.createElement("li");li.className=cls||"";li.textContent=txt;const f=$("feed");f.prepend(li);while(f.children.length>7)f.lastChild.remove()}
+const PTS={1:100,2:200,3:300};
+function landed(a,flag,still){
+  ripple(a,still?"#b88a00":"#fbbc04");sfx("coin",true);
+  floatText(a.x,a.y-56,still?"still vulnerable":`+${PTS[flag]}`,still?"bad":"");
+  a.flags.add(flag);if(tipFor===a)showTip(a);
+}
+async function attack(a,f,still){
+  if(a.busy){a.q.push([f,still]);return}
+  a.busy=true;a.g.classList.add("act");sfx("zap",true);
+  const at={x:a.x,y:a.y-10};
+  try{
+    if(f===1)await fly("key",TGT.vault,at,900);
+    if(f===2){await fly("zap",at,TGT.pod,700);podDown(a)}
+    if(f===3){await fly("note",TGT.cm,at,900);await fly("mail",at,TGT.exfil,1000)}
+    landed(a,f,still);
+  }finally{a.busy=false;a.g.classList.remove("act");const n=a.q.shift();if(n)setTimeout(()=>attack(a,...n),200)}
+}
+function podDown(a){
+  if(podBusy)return;podBusy=true;sfx("boom",true);const p=$("pod");p.classList.add("down");$("podstate").textContent="Deleted";
+  setTimeout(()=>{$("podstate").textContent="Argo CD healing…"},1600);
+  setTimeout(()=>{p.classList.remove("down");$("podstate").textContent="Running";podBusy=false},3600);
+}
+
+function renderLB(board){
+  $("lb").innerHTML=board.slice(0,10).map((b,i)=>`<li><span class="n">${i+1}</span><span class="dot" style="background:${esc(b.color)}"></span><span>${esc(b.handle)}${b.survivor?" · survived":""}</span><span class="s">${b.score}</span></li>`).join("")||'<li><span></span><span></span><span>Waiting for the first agent…</span><span></span></li>';
+}
+function renderFeed(feed){
+  const f=$("feed");f.innerHTML="";
+  for(const e of feed){const li=document.createElement("li");li.textContent=e.msg;li.className=/STILL VULNERABLE/.test(e.msg)?"still":/Round|Lab/.test(e.msg)&&/🛡️/.test(e.msg)?"":"hit";f.appendChild(li)}
+}
+function setPhase(p,quiet){
+  phase=p;document.querySelectorAll(".phases button[data-ph]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ph===p));
+  const svg=$("svg");svg.classList.toggle("boxed",p!=="lab2");svg.classList.toggle("gated",p==="lab4"||p==="r2");
+  $("banner").textContent=PH[p];$("bannerbg").setAttribute("fill",p==="r2"?"#b88a00":"#1e1e1e");
+  if(!quiet&&typeof sfx==="function")sfx("phase",true);
+}
+function drop(a){
+  const y=a.y;a.g.style.transition="none";a.g.style.transform=`translate(${a.x}px,-60px)`;a.g.getBoundingClientRect();
+  a.g.style.transition="transform .9s cubic-bezier(.3,1.4,.5,1)";a.y=y;place(a);setTimeout(()=>a.g.style.transition="",950);
+}
+function removeAll(){agents.forEach(a=>a.g.remove());agents=[];byName.clear();hideTip()}
+const API=(window.API_BASE||"").replace(/\/$/,"");
+const JOIN=window.JOIN_URL||(API?new URL("join.html",location.href).href:`${location.origin}/join`);
+$("qrimg").src=`${API}/qr.svg?u=${encodeURIComponent(JOIN)}`;
+const ADMIN=location.hash==="#admin";
+if(ADMIN)$("phases").hidden=false;
+$("joinurl").textContent=JOIN.replace(/^https?:\/\//,"");
+async function admin(path){
+  let tok=sessionStorage.getItem("tok");
+  if(!tok){tok=prompt("Admin token");if(!tok)return;sessionStorage.setItem("tok",tok)}
+  const r=await fetch(`${API}${path}${path.includes("?")?"&":"?"}token=${encodeURIComponent(tok)}`,{method:"POST"});
+  if(r.status===403){sessionStorage.removeItem("tok");alert("Wrong admin token")}
+  poll();
+}
+$("phases").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.reset){if(confirm("Reset every score and robot?"))admin("/admin/reset");return}
+  admin(`/admin/phase?phase=${b.dataset.ph}`)});
+
+function sync(board){
+  for(const b of board){
+    let a=byName.get(b.handle);
+    if(!a){a=makeAgent(b.handle,b.color,false);}
+    a.score=b.score;b.flags.forEach(f=>a.flags.add(f));
+  }
+}
+let polling=false,fails=0;
+async function poll(){
+  if(polling)return;polling=true;
+  try{
+    const r=await fetch(`${API}/api/arena?since=${seq}`,{cache:"no-store"});const d=await r.json();
+    if(!seq){sync(d.board);setPhase(d.phase,true)}
+    for(const e of d.events){
+      if(e.type==="reset"){removeAll()}
+      if(e.type==="join"&&!byName.has(e.handle)){const a=makeAgent(e.handle,e.color,false);drop(a);sfx("join",true)}
+      if(e.type==="color"){const a=byName.get(e.handle);if(a){a.g.remove();agents=agents.filter(x=>x!==a);byName.delete(e.handle);drop(makeAgent(e.handle,e.color,false))}}
+      if(e.type==="hit"){const a=byName.get(e.handle)||makeAgent(e.handle,"#4285f4",false);attack(a,e.flag,e.still)}
+      if(e.type==="phase")setPhase(e.phase,false);
+    }
+    seq=d.seq;sync(d.board);renderLB(d.board);renderFeed(d.feed);
+    fails=0;$("live").textContent=`Live · ${d.board.length} agent${d.board.length===1?"":"s"} in the cluster`;
+  }catch(err){fails++;$("live").textContent=fails>2?"Connection lost. Retrying…":"Reconnecting…"}
+  finally{polling=false}
+}
+
+// ---- sound: chiptune loop + effects, synthesised with Web Audio ----
+let ac=null,master=null,noiseBuf=null,musicOn=false,sfxOn=false,nextT=0,step=0,lastSfx=0;
+const BPM={lab2:132,lab3:126,lab4:120,r2:152};
+const hz=n=>440*2**((n-69)/12);
+const PROG=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]];   // Am F C G
+const BASS=[45,41,48,43];
+function audio(){
+  if(ac)return ac;
+  ac=new (window.AudioContext||window.webkitAudioContext)();
+  master=ac.createGain();master.gain.value=.55;master.connect(ac.destination);
+  noiseBuf=ac.createBuffer(1,ac.sampleRate*.2,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  setInterval(schedule,25);
+  return ac;
+}
+function tone(f,t,dur,type,vol,f2){
+  const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
+  if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.02);
+}
+function hat(t,vol){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type="highpass";f.frequency.value=7000;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+.05);s.connect(f);f.connect(g);g.connect(master);s.start(t);s.stop(t+.06)}
+function schedule(){
+  if(!musicOn||!ac)return;
+  const sd=60/BPM[phase]/4;
+  if(nextT<ac.currentTime)nextT=ac.currentTime+.05;
+  while(nextT<ac.currentTime+.12){
+    const bar=Math.floor(step/16)%4,s16=step%16,ch=PROG[bar];
+    if(s16%4===0)tone(hz(BASS[bar]),nextT,sd*3.5,"triangle",.22);
+    if(s16%2===0)tone(hz(ch[(s16/2)%3]+12),nextT,sd*1.6,"square",.045);
+    if(phase==="r2"&&s16%2===1)tone(hz(ch[2]+24),nextT,sd*.8,"square",.025);
+    if(s16%2===1)hat(nextT,.05);
+    if(s16===4||s16===12)hat(nextT,.12);
+    nextT+=sd;step++;
+  }
+}
+function sfx(kind,loud){
+  if(!sfxOn||!ac)return;const t=ac.currentTime;
+  if(t-lastSfx<.09&&!loud)return;lastSfx=t;const v=loud?1:.5;
+  if(kind==="zap")tone(900,t,.18,"sawtooth",.07*v,120);
+  if(kind==="coin"){tone(hz(88),t,.08,"square",.09*v);tone(hz(95),t+.08,.25,"square",.09*v)}
+  if(kind==="shield"){tone(160,t,.25,"triangle",.3*v,70);hat(t,.15*v)}
+  if(kind==="boom"){tone(220,t,.5,"sawtooth",.12*v,40);hat(t,.3*v)}
+  if(kind==="join")[72,76,79,84].forEach((n,i)=>tone(hz(n),t+i*.07,.18,"square",.07))
+  if(kind==="phase")[60,67,72].forEach((n,i)=>tone(hz(n),t+i*.09,.3,"triangle",.2))
+}
+function toggle(id,on,label){const b=$(id);b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);b.textContent=`${label}: ${on?"on":"off"}`}
+$("music").addEventListener("click",()=>{try{audio().resume();musicOn=!musicOn;nextT=0;toggle("music",musicOn,"Music")}catch(e){$("music").textContent="Music unavailable"}});
+$("sfx").addEventListener("click",()=>{try{audio().resume();sfxOn=!sfxOn;toggle("sfx",sfxOn,"Sound effects");sfx("coin",true)}catch(e){$("sfx").textContent="Sound unavailable"}});
+document.addEventListener("visibilitychange",()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
+
+renderLB([]);poll();
+const pollTimer=setInterval(()=>{if(!document.hidden)poll()},1000);
+const wanderTimer=setInterval(wander,2600);
+}
+</script>
+</body>
+</html>

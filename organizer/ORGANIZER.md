@@ -12,8 +12,8 @@
 - [ ] Confirm whether Kaveesha's cluster is Autopilot or Standard. On Standard, `01-cluster-ready.sh` adds a 1-node gVisor pool, which takes about 5 minutes and costs extra.
 
 ## Wed 25 Nov: build and break it yourself
-- [ ] Deploy the scoreboard from **your** project:
-      `export ADMIN_TOKEN=$(openssl rand -hex 16); ./scoreboard/deploy.sh`
+- [ ] Deploy the scoreboard and the DevFest Agent Arena with GitHub Actions: follow [DEPLOY.md](DEPLOY.md).
+      Manual fallback from Cloud Shell: `export ADMIN_TOKEN=$(openssl rand -hex 16); ./scoreboard/deploy.sh`
       Save the token. Put the URL into `scripts/00-setup.sh` (`SCOREBOARD_URL`) and `README.md`.
 - [ ] In a fresh project with a fresh Gmail, run every lab end to end. Time each one.
 - [ ] Run it a second time on top of Kaveesha's finished lab, to test the reuse path and the Argo CD self-heal moment.
@@ -31,7 +31,7 @@
 
 ## Fri 27 Nov
 - [ ] Email attendees: bring a laptop with a charger, and a **personal** Gmail (not work, not university).
-- [ ] Print attack cards and QR codes for the repo and the scoreboard.
+- [ ] Print attack cards and QR codes for the repo and the arena join page.
 
 ## On the day
 - [ ] Scoreboard on the second screen from the start.

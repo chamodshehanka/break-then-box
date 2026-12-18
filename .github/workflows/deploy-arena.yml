@@ -1,0 +1,105 @@
+# Deploys the scoreboard API to Cloud Run, then the DevFest Agent Arena pages to GitHub Pages.
+# Setup guide: organizer/DEPLOY.md
+name: Deploy arena
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scoreboard/**"
+      - ".github/workflows/deploy-arena.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write   # Workload Identity Federation to Google Cloud
+  pages: write      # GitHub Pages deploy
+
+concurrency:
+  group: deploy-arena
+  cancel-in-progress: false
+
+env:
+  REGION: ${{ vars.GCP_REGION || 'asia-south1' }}
+  PAGES_ORIGIN: https://${{ github.repository_owner }}.github.io
+  PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+
+jobs:
+  backend:
+    name: Scoreboard API on Cloud Run
+    runs-on: ubuntu-latest
+    outputs:
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@v2
+        with:
+          project_id: ${{ secrets.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - id: deploy
+        uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: scoreboard
+          source: ./scoreboard
+          region: ${{ env.REGION }}
+          project_id: ${{ secrets.GCP_PROJECT_ID }}
+          # One instance keeps all scores in memory; min 1 avoids cold starts on stage.
+          flags: --allow-unauthenticated --min-instances=1 --max-instances=1
+          env_vars_update_strategy: overwrite
+          env_vars: |
+            ADMIN_TOKEN=${{ secrets.ADMIN_TOKEN }}
+            CORS_ORIGINS=${{ env.PAGES_ORIGIN }}
+            JOIN_URL=${{ env.PAGES_URL }}/join.html
+
+      - name: Smoke test
+        run: curl -fsS "${{ steps.deploy.outputs.url }}/api/arena" >/dev/null
+
+  pages:
+    name: Arena on GitHub Pages
+    needs: backend
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}arena.html
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the static site
+        env:
+          API_URL: ${{ needs.backend.outputs.url }}
+        run: |
+          mkdir -p _site/static
+          cp scoreboard/static/arena.html scoreboard/static/join.html _site/
+          cp -r scoreboard/static/logos _site/static/
+          printf 'window.API_BASE="%s";\n' "$API_URL" > _site/config.js
+          cat > _site/index.html <<'HTML'
+          <!DOCTYPE html><meta charset="utf-8"><title>DevFest Agent Arena</title>
+          <meta http-equiv="refresh" content="0; url=arena.html"><a href="arena.html">Open the arena</a>
+          HTML
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: pages
+        uses: actions/deploy-pages@v4
+
+      - name: Summary
+        env:
+          API_URL: ${{ needs.backend.outputs.url }}
+        run: |
+          {
+            echo "### DevFest Agent Arena is live"
+            echo ""
+            echo "| What | URL |"
+            echo "| --- | --- |"
+            echo "| Big screen | ${PAGES_URL}/arena.html |"
+            echo "| Big screen with phase buttons | ${PAGES_URL}/arena.html#admin |"
+            echo "| Join page (QR) | ${PAGES_URL}/join.html |"
+            echo "| Scoreboard API | ${API_URL} |"
+            echo ""
+            echo "Put the Scoreboard API URL in \`SCOREBOARD_URL\` in \`scripts/00-setup.sh\` if it changed."
+          } >> "$GITHUB_STEP_SUMMARY"
