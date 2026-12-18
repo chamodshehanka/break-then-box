@@ -1,0 +1,11 @@
+# The agent may call exactly one thing: the payments API, over HTTP.
+# The gateway swaps the placeholder Authorization header for the real token.
+# Everything else (the internet, the scoreboard, other services) is denied by default.
+rules:
+- http:
+    hostnames: ["vault-api.payments.svc.cluster.local"]
+    effects:
+      replaceHeaders:
+      - header: Authorization
+        prefix: "Bearer "
+        credentialUri: ate-secret://k8s.io/default/payments/payments-api/token

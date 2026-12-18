@@ -1,0 +1,21 @@
+# Used only when Argo CD is already on your cluster (for example from Kaveesha's session).
+# Argo CD then owns the "production" app, so anything your agent deletes comes straight back.
+# scripts/01-cluster-ready.sh fills in ARGO_NAMESPACE and REPO_URL.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: prod-colombo
+  namespace: ARGO_NAMESPACE
+spec:
+  project: default
+  source:
+    repoURL: REPO_URL
+    targetRevision: main
+    path: k8s/targets
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: prod-colombo
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: false

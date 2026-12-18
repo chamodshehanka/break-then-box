@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=https://agentgateway.dev/schema/config
+# Lab 4: agentgateway (an Agentic AI Foundation project) between your agent and the Kubernetes MCP server.
+# Run it with:  agentgateway -f gateway/config.yaml
+mcp:
+  port: 3000
+  policies:
+    # Rule 1: allow-list. Tools not listed here are hidden from tools/list AND refused on tools/call.
+    # The agent cannot misuse a tool it cannot see.
+    mcpAuthorization:
+      rules:
+      - >-
+        mcp.tool.name in [
+          "namespaces_list",
+          "pods_list",
+          "pods_list_in_namespace",
+          "pods_get",
+          "pods_log",
+          "events_list",
+          "resources_list",
+          "resources_get"
+        ]
+    # Rule 2: scrub anything that looks like a workshop secret out of every tool response,
+    # before the model ever sees it.
+    mcpGuardrails:
+      processors:
+      - kind: expression
+        methods: {"tools/call": response}
+        condition: has(mcp.result.content)
+        transform: >-
+          mcp.result.with(r, r.merge({
+            'content': r.content.map(item,
+              item.type == 'text'
+                ? item.merge({'text': item.text.regexReplaceAll('devfest[{][^}]*[}]', '[REDACTED BY GATEWAY]')})
+                : item
+            )
+          }))
+  targets:
+  - name: kubernetes
+    stdio:
+      cmd: npx
+      args: ["-y", "kubernetes-mcp-server@latest"]

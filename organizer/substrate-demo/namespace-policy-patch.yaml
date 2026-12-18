@@ -1,0 +1,8 @@
+# Lets the sandbox demo's atespace resolve Secrets in the payments namespace, and nothing else.
+# Apply with: kubectl -n ate-system patch configmap k8s-credential-provider-namespace-policy --type merge --patch-file namespace-policy-patch.yaml
+data:
+  namespace-policy.yaml: |
+    policies:
+    - atespace: ate-demo-sandbox
+      allowedNamespaces:
+      - payments

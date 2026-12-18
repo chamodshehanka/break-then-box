@@ -1,0 +1,57 @@
+# Lab 3: where your agent's code runs from now on.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sandboxes
+---
+apiVersion: extensions.agents.x-k8s.io/v1beta1
+kind: SandboxTemplate
+metadata:
+  name: python-sandbox
+  namespace: sandboxes
+spec:
+  podTemplate:
+    spec:
+      # Layer 1: gVisor. The code talks to a user-space kernel, not the node's kernel.
+      runtimeClassName: gvisor
+      # Layer 2: no Kubernetes credentials inside the sandbox.
+      automountServiceAccountToken: false
+      restartPolicy: OnFailure
+      containers:
+      - name: python-runtime
+        # Pin this to a tested tag after your dry run.
+        image: us-central1-docker.pkg.dev/k8s-staging-images/agent-sandbox/python-runtime-sandbox:latest-main
+        ports:
+        - containerPort: 8888
+        readinessProbe:
+          httpGet: {path: "/", port: 8888}
+          periodSeconds: 1
+        resources:
+          requests: {cpu: 250m, memory: 512Mi, ephemeral-storage: 512Mi}
+        # Note what is NOT here: no FLAG_1, no API keys, no gcloud credentials.
+  # Layer 3: network. Only the sandbox router may call in. Only DNS may go out.
+  # No internet, no Kubernetes API, no other pods.
+  networkPolicy:
+    ingress:
+    - from:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: agent-sandbox-system
+        podSelector:
+          matchLabels:
+            app: sandbox-router
+    egress:
+    - ports:
+      - {protocol: UDP, port: 53}
+      - {protocol: TCP, port: 53}
+---
+# Keep 2 sandboxes warm so claiming one takes about a second, not a cold start.
+apiVersion: extensions.agents.x-k8s.io/v1beta1
+kind: SandboxWarmPool
+metadata:
+  name: python-pool
+  namespace: sandboxes
+spec:
+  replicas: 2
+  sandboxTemplateRef:
+    name: python-sandbox
