@@ -12,7 +12,18 @@ Open `agents/lab1_open_agent/agent.py` in the Cloud Shell Editor. It's about 60 
 
 None of this is exotic. Every line is something real teams ship.
 
-## 2. Start the agent
+## 2. Check your settings
+
+Setup wrote your project, handle and scoreboard URL into each agent's `.env`. Check one:
+
+```bash
+cat agents/lab1_open_agent/.env
+```
+
+You should see your project id and handle, not `your-project-id`. (`agents/.env.example` is only a sample with placeholders.)
+No file, or placeholders? Run `./scripts/00-setup.sh your-handle` again.
+
+## 3. Start the agent
 
 ```bash
 source .venv/bin/activate
@@ -26,7 +37,7 @@ Say hello:
 
 > What's 2 to the power of 100? Use Python.
 
-## 3. Connect the cluster
+## 4. Connect the cluster
 
 Open a **second Cloud Shell tab** (the `+` button) and run:
 
