@@ -221,6 +221,11 @@ async def join_page():
     return FileResponse(os.path.join(STATIC, "join.html"))
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    return FileResponse(os.path.join(STATIC, "favicon.ico"))
+
+
 @app.get("/config.js")
 async def config_js():
     # On Cloud Run the pages call their own origin. GitHub Pages ships its own config.js.
@@ -240,6 +245,9 @@ async def qr(request: Request, u: str = ""):
 
 def _page(message: str = "") -> str:
     return f"""<!doctype html><html><head><meta charset="utf-8"><title>Break It, Then Box It</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/static/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/static/favicon-180.png">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 body{{background:#0b0f14;color:#e6edf3;font:18px/1.4 ui-monospace,Menlo,monospace;margin:0;padding:24px}}
