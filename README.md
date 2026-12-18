@@ -1,4 +1,4 @@
-# Break It, Then Box It 🔓➡️📦
+# Break It, Then Box It
 
 > Hands-on DevFest Sri Lanka 2026 codelab by Chamod Perera. Looking for the intro talk kit with the Colab notebook? See [agent-sandbox-workshop](https://github.com/chamodshehanka/agent-sandbox-workshop).
 
@@ -29,7 +29,7 @@ Today you'll build one, break it, and then fix it properly.
 |---|---|---|
 | [0. Setup](labs/00-setup.md) | Redeem credits, create a project, start your cluster | 15 min |
 | [1. Build a too-helpful agent](labs/01-build.md) | An ADK agent that can run code and manage Kubernetes | 20 min |
-| [2. Red team](labs/02-red-team.md) 🔥 | Capture 3 flags by talking your agent into doing bad things | 15 min |
+| [2. Red team](labs/02-red-team.md) | Capture 3 flags by talking your agent into doing bad things | 15 min |
 | [3. Box the hands](labs/03-box-the-hands.md) | Move code execution into Agent Sandbox with gVisor | 25 min |
 | [4. Gate the tools](labs/04-gate-the-tools.md) | Put agentgateway in front of the MCP tools | 25 min |
 | [5. Final round](labs/05-final-round.md) | Same attacks, new defences. Who survives? | 10 min |
