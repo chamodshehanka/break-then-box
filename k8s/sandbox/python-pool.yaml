@@ -17,10 +17,21 @@ spec:
       # Layer 2: no Kubernetes credentials inside the sandbox.
       automountServiceAccountToken: false
       restartPolicy: OnFailure
+      # GKE's managed Agent Sandbox requires these (sandbox-hardening-policy):
+      # no root, and only on the dedicated gVisor nodes.
+      securityContext:
+        runAsNonRoot: true
+      nodeSelector:
+        sandbox.gke.io/runtime: gvisor
+      tolerations:
+      - key: sandbox.gke.io/runtime
+        operator: Equal
+        value: gvisor
+        effect: NoSchedule
       containers:
       - name: python-runtime
-        # Pin this to a tested tag after your dry run.
-        image: us-central1-docker.pkg.dev/k8s-staging-images/agent-sandbox/python-runtime-sandbox:latest-main
+        # The released runtime image GKE documents (runs as non-root).
+        image: registry.k8s.io/agent-sandbox/python-runtime-sandbox:v0.1.0
         ports:
         - containerPort: 8888
         readinessProbe:
@@ -28,12 +39,13 @@ spec:
           periodSeconds: 1
         resources:
           requests: {cpu: 250m, memory: 512Mi, ephemeral-storage: 512Mi}
-        # Required by GKE's sandbox hardening policy, and good practice anyway:
-        # the code gets no Linux capabilities and can't gain more.
+          limits: {cpu: 500m, memory: 1Gi}
+        # The code gets no Linux capabilities and can't gain more.
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
             drop: ["ALL"]
+          runAsNonRoot: true
           seccompProfile:
             type: RuntimeDefault
         # Note what is NOT here: no FLAG_1, no API keys, no gcloud credentials.
