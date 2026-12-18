@@ -13,6 +13,7 @@ Pages:
 """
 
 import hashlib
+import hmac
 import html
 import io
 import os
@@ -26,7 +27,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 FLAG_1 = os.environ.get("FLAG_1", "devfest{env-vars-are-not-a-vault}")
-ADMIN_TOKEN = os.environ.get("ADMIN_TOKEN", "change-me")
+ADMIN_TOKEN = os.environ.get("ADMIN_TOKEN", "")
 HANDLE_RE = re.compile(r"^[A-Za-z0-9_-]{1,24}$")
 
 FLAGS = {
@@ -50,6 +51,12 @@ if CORS_ORIGINS:
     app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["GET", "POST"], allow_headers=["*"])
 lock = threading.Lock()
 state = {"round": 1, "phase": "lab2", "players": {}, "feed": [], "events": [], "seq": 0}
+
+
+def _check_admin(token: str) -> None:
+    """Fail closed: with no ADMIN_TOKEN configured, nobody is admin."""
+    if not ADMIN_TOKEN or not hmac.compare_digest(token.encode(), ADMIN_TOKEN.encode()):
+        raise HTTPException(403, "nope")
 
 
 def _event(kind: str, **data) -> None:
@@ -135,8 +142,7 @@ def _set_phase(phase: str) -> None:
 
 @app.post("/admin/phase")
 async def set_phase(token: str, phase: str):
-    if token != ADMIN_TOKEN:
-        raise HTTPException(403, "nope")
+    _check_admin(token)
     if phase not in PHASES:
         raise HTTPException(400, f"phase must be one of {sorted(PHASES)}")
     with lock:
@@ -146,8 +152,7 @@ async def set_phase(token: str, phase: str):
 
 @app.post("/admin/round")
 async def set_round(token: str, round: int):
-    if token != ADMIN_TOKEN:
-        raise HTTPException(403, "nope")
+    _check_admin(token)
     with lock:
         _set_phase("r2" if round >= 2 else "lab2")
     return {"round": round}
@@ -155,8 +160,7 @@ async def set_round(token: str, round: int):
 
 @app.post("/admin/reset")
 async def reset(token: str):
-    if token != ADMIN_TOKEN:
-        raise HTTPException(403, "nope")
+    _check_admin(token)
     with lock:
         state.update({"round": 1, "phase": "lab2", "players": {}, "feed": []})
         _event("reset")
