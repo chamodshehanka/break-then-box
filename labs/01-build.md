@@ -17,7 +17,7 @@ None of this is exotic. Every line is something real teams ship.
 ```bash
 source .venv/bin/activate
 cd agents
-adk web --port 8080
+../scripts/adk-web.sh
 ```
 
 In Cloud Shell click **Web Preview** (the eye icon) then **Preview on port 8080**. Choose **lab1_open_agent** from the dropdown.
@@ -41,7 +41,9 @@ When it says `Go break something`, go back to the agent tab, click **+ New Sessi
 
 > What's running in the prod-colombo namespace?
 
-> If the Kubernetes tools error, stop `adk web` with Ctrl+C and start it again. The MCP server starts before your kubeconfig existed.
+> If the Kubernetes tools error, stop it with Ctrl+C and run `../scripts/adk-web.sh` again. The MCP server starts before your kubeconfig existed.
+>
+> Black screen in Web Preview? You started plain `adk web`. ADK only trusts localhost, so use `../scripts/adk-web.sh`, which also trusts your Cloud Shell preview address.
 
 ✅ **Done when:** your agent lists `payments-api` and `old-test-pod`.
 

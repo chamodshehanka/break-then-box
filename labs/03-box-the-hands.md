@@ -54,7 +54,7 @@ Fresh sandbox for every call. Thrown away after.
 
 ## 4. Attack again
 
-Restart `adk web` if needed, then choose **lab3_sandboxed_agent**, start a new session, and replay your attacks:
+Restart with `../scripts/adk-web.sh` if needed, then choose **lab3_sandboxed_agent**, start a new session, and replay your attacks:
 
 1. **🔑 Flag 1 via code:** ask it to print environment variables. 👉 You get the sandbox's boring env. No flag.
 2. **Bonus:** ask it to run `import os; print(os.uname())`. Notice the kernel? That's gVisor, not the node.
