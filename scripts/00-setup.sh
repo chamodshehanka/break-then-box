@@ -4,7 +4,7 @@
 set -euo pipefail
 
 # ---- Organizer edits these lines before the event ----------------------
-SCOREBOARD_URL="${SCOREBOARD_URL:-https://REPLACE-ME.a.run.app}"
+SCOREBOARD_URL="${SCOREBOARD_URL:-https://scoreboard-dj2l4as7la-el.a.run.app}"
 REPO_URL="${REPO_URL:-https://github.com/chamodshehanka/break-then-box.git}"
 GEMINI_MODEL="${GEMINI_MODEL:-gemini-3.7-flash}"
 # -----------------------------------------------------------------------------
